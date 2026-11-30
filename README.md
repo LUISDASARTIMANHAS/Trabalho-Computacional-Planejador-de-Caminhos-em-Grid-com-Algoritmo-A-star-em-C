@@ -1,30 +1,39 @@
+<div align="center">
+
 # Planejador de Caminhos em Grid com Algoritmo A*
 
-**Trabalho Computacional — Teoria dos Grafos**
+**Trabalho Computacional — Teoria dos Grafos & Matemática Discreta**
 
 [![Licença: GPL v3](https://img.shields.io/badge/Licen%C3%A7a-GPLv3-blue.svg)](LICENSE)
-[![Linguagem: C](https://img.shields.io/badge/Linguagem-C-A8B9CC.svg)](#tecnologias)
-[![Disciplina: Matemática Discreta](https://img.shields.io/badge/Disciplina-Matem%C3%A1tica%20Discreta-2F855A.svg)](#contexto-acad%C3%AAmico)
+[![Linguagem: C](https://img.shields.io/badge/Linguagem-C11-A8B9CC.svg)](#tecnologias-e-conceitos)
+[![Instituição: IFES](https://img.shields.io/badge/IFES-Campus%20Colatina-2F855A.svg)](#contexto-acad%C3%AAmico)
+[![Status: Especificação](https://img.shields.io/badge/Status-Especifica%C3%A7%C3%A3o%20%26%20Materiais-orange.svg)](#estado-do-reposit%C3%B3rio)
 
-Implementação acadêmica de um planejador de rotas para um robô autônomo em um mapa bidimensional. O projeto utiliza o algoritmo **A\* (A-Estrela)** em um grid com obstáculos, considerando apenas movimentos ortogonais e custo unitário por deslocamento.
+Planejador de rotas em Linguagem C para robô autônomo em mapas bidimensionais discretizados (grid), utilizando busca informada com o algoritmo **A\* (A-Estrela)**, vizinhança ortogonal de Von Neumann e heurística de Distância de Manhattan.
 
-> **Estado atual do repositório:** este projeto contém a especificação acadêmica e o material de apoio em PDF. O código-fonte em Linguagem C ainda não está versionado neste repositório.
+</div>
+
+---
+
+## Estado do Repositório
+
+> [!NOTE]
+> Este repositório reúne atualmente a **especificação formal do trabalho**, os **slides teóricos** e o **guia visual de apoio** em PDF, além da licença **GNU GPL v3.0**. Os arquivos-fonte em C (`main.c`, `astar.c`, `astar.h`) ainda não foram versionados aqui.
 
 ---
 
 ## Índice
 
 - [Sobre o Projeto](#sobre-o-projeto)
-- [Objetivos](#objetivos)
-- [Modelo do Problema](#modelo-do-problema)
-- [Algoritmo A*](#algoritmo-a)
-- [Mapa Oficial de Teste](#mapa-oficial-de-teste)
-- [Entradas e Saídas](#entradas-e-saídas)
-- [Casos de Teste](#casos-de-teste)
-- [Estrutura Esperada](#estrutura-esperada)
-- [Compilação e Execução](#compilação-e-execução)
-- [Tecnologias](#tecnologias)
-- [Materiais do Projeto](#materiais-do-projeto)
+- [Fundamentação Teórica (A* vs. Dijkstra e Busca Gulosa)](#fundamentação-teórica-a-vs-dijkstra-e-busca-gulosa)
+- [Modelagem do Grid e Regras de Navegação](#modelagem-do-grid-e-regras-de-navegação)
+- [Mapa Oficial de Referência (10 × 12)](#mapa-oficial-de-referência-10--12)
+- [Especificação de Entrada, Saída e Estruturas](#especificação-de-entrada-saída-e-estruturas)
+- [Casos de Teste Obrigatórios](#casos-de-teste-obrigatórios)
+- [Estrutura Sugerida e Compilação](#estrutura-sugerida-e-compilação)
+- [Requisitos de Entrega Acadêmica](#requisitos-de-entrega-acadêmica)
+- [Tecnologias e Conceitos](#tecnologias-e-conceitos)
+- [Materiais de Apoio](#materiais-de-apoio)
 - [Contexto Acadêmico](#contexto-acadêmico)
 - [Licença](#licença)
 
@@ -32,95 +41,89 @@ Implementação acadêmica de um planejador de rotas para um robô autônomo em 
 
 ## Sobre o Projeto
 
-Ambientes físicos e digitais podem ser representados por uma grade bidimensional, na qual cada célula corresponde a um vértice de um grafo implícito:
+Na robótica móvel e em jogos digitais, ambientes contínuos são discretizados em uma grade bidimensional $L \times C$, onde cada célula $(r, c)$ representa um vértice de um grafo implícito:
 
-- `0`: célula livre;
-- `1`: obstáculo ou parede;
-- cada passo ortogonal possui custo `1`;
-- movimentos na diagonal não são permitidos.
+- **`0` (`.`)**: célula livre, transitável com custo unitário;
+- **`1` (`#`)**: obstáculo ou parede intransponível (custo $w = +\infty$).
 
-O programa deve encontrar uma rota segura entre uma origem `A = (rA, cA)` e um destino `B = (rB, cB)`, reconstruir o caminho e apresentar o resultado de forma legível no terminal.
+O objetivo do planejador é determinar o caminho mínimo seguro entre uma origem $A = (r_A, c_A)$ e um destino $B = (r_B, c_B)$ usando apenas movimentos ortogonais, reconstruir a trajetória completa e traduzi-la em comandos de navegação com detecção de curvas de 90°.
 
-## Objetivos
+---
 
-- Modelar o mapa como um grafo sobre uma matriz bidimensional.
-- Implementar a busca informada A*.
-- Utilizar a distância de Manhattan como heurística.
-- Garantir o bloqueio de limites inválidos e obstáculos.
-- Validar origem e destino informados pelo usuário.
-- Calcular o custo mínimo do percurso.
-- Contabilizar os nós expandidos pela busca.
-- Reconstruir e exibir a sequência de coordenadas.
-- Converter o percurso em comandos: `CIMA`, `BAIXO`, `ESQUERDA` e `DIREITA`.
-- Identificar curvas de 90° no plano de navegação.
-- Exibir o mapa em ASCII com origem, destino, obstáculos e caminho.
+## Fundamentação Teórica (A* vs. Dijkstra e Busca Gulosa)
 
-## Modelo do Problema
+Proposto por Peter Hart, Nils Nilsson e Bertram Raphael (1968), o algoritmo **A\*** estende o algoritmo de Dijkstra ao combinar o custo real já percorrido com uma estimativa heurística até o objetivo:
 
-Cada célula do grid pode ser descrita pelas seguintes informações:
+$$f(n) = g(n) + h(n)$$
 
-```c
-typedef struct {
-    int r, c;          // Coordenadas da célula no grid
-    int g;             // Custo acumulado desde a origem
-    int h;             // Heurística de Manhattan até o destino
-    int f;             // Estimativa f = g + h
-    int pai_r, pai_c;  // Coordenadas do predecessor
-    int aberta;        // 1 na Lista Aberta
-    int fechada;       // 1 na Lista Fechada
-} Celula;
-```
+| Componente | Significado | Comportamento |
+|---|---|---|
+| $g(n)$ | Custo real acumulado da origem $A$ até a célula $n$ | Garante o controle exato da distância já percorrida |
+| $h(n)$ | Estimativa heurística do custo restante de $n$ até $B$ | Direciona a busca em direção ao destino (afunilamento) |
+| $f(n)$ | Custo total estimado passando por $n$ | Critério de seleção do próximo nó a ser fechado |
 
-### Movimentação
+### Comparativo de Estratégias
 
-A partir da posição `(r, c)`, são considerados apenas os vizinhos:
+- **Dijkstra ($h(n) = 0$):** expande apenas pelo menor $g(n)$, garantindo otimalidade, porém explorando em círculos ao redor da origem.
+- **Busca Gulosa ($f(n) = h(n)$):** ignora o custo já percorrido $g(n)$, podendo escolher rotas subótimas ao ser atraída por atalhos aparentes.
+- **Algoritmo A\* ($f(n) = g(n) + h(n)$):** equilibra custo real e estimativa, evitando desvios caros sem perder a otimalidade.
 
-- Norte: `(r - 1, c)`
-- Sul: `(r + 1, c)`
-- Oeste: `(r, c - 1)`
-- Leste: `(r, c + 1)`
+### Admissibilidade da Heurística de Manhattan
 
-Nenhum movimento diagonal é permitido.
+Como o robô só executa movimentos ortogonais (4 direções), a heurística utilizada é a **Distância de Manhattan**:
 
-### Validação
+$$h(n) = |r - r_B| + |c - c_B|$$
 
-A busca deve ser interrompida com uma mensagem clara quando:
+> [!IMPORTANT]
+> **Por que $h(n)$ ignora obstáculos?**
+> A Distância de Manhattan é calculada em linha reta ortogonal como se não existissem paredes. Como contornar um muro exige sempre tantos ou mais passos que a distância direta, vale $0 \le h(n) \le h^*(n)$ para todo vértice $n$. Isso torna a heurística **admissível**, garantindo matematicamente que o A* encontre o caminho mínimo ótimo.
 
-- a origem estiver fora da matriz;
-- o destino estiver fora da matriz;
-- a origem estiver sobre um obstáculo;
-- o destino estiver sobre um obstáculo;
-- não existir caminho entre os dois pontos.
+---
 
-## Algoritmo A*
+## Modelagem do Grid e Regras de Navegação
 
-O A* seleciona a próxima célula a partir da função de avaliação:
+### 1. Vizinhança de Von Neumann (4 Direções)
 
-```text
-f(n) = g(n) + h(n)
-```
+A partir de uma célula $(r, c)$, são considerados apenas os 4 vizinhos ortogonais (movimentos diagonais são proibidos):
 
-- `g(n)`: custo real acumulado da origem até a célula `n`;
-- `h(n)`: estimativa do custo restante até o destino;
-- `f(n)`: estimativa do custo total do caminho passando por `n`.
+- **Norte (`CIMA`)**: $(r - 1, c)$
+- **Sul (`BAIXO`)**: $(r + 1, c)$
+- **Oeste (`ESQUERDA`)**: $(r, c - 1)$
+- **Leste (`DIREITA`)**: $(r, c + 1)$
 
-### Heurística de Manhattan
+Cada deslocamento entre células livres adjacentes possui custo unitário `1` (ou `10`, caso se adote escala inteira equivalente).
 
-No grid com quatro direções, a heurística utilizada é:
+### 2. Critério Formal para Obstáculos e Validação
+
+1. **Bloqueio de obstáculos (`grid[r][c] == 1`):** células ocupadas possuem custo $w = +\infty$. Na expansão de vizinhos, qualquer coordenada fora dos limites da matriz ou marcada com `1` deve ser descartada imediatamente (nunca inserida na Lista Aberta).
+2. **Validação de entrada:** se a origem $A$ ou o destino $B$ estiverem fora dos limites da matriz ou sobre uma célula ocupada (`1`), o programa deve encerrar exibindo uma mensagem de erro clara.
+3. **Contorno automático de muros:** ao encontrar um obstáculo bloqueando o avanço direto, os nós vizinhos livres com menor $f(n)$ assumem prioridade na Lista Aberta, permitindo que o algoritmo contorne a parede com curvas de 90° até alcançar o destino.
+
+---
+
+## Mapa Oficial de Referência (10 × 12)
+
+O cenário padrão de validação possui dimensões **10 × 12** (linhas `0..9`, colunas `0..11`).
+
+<details>
+<summary><strong>Visualização em ASCII e definição da matriz em C</strong></summary>
 
 ```text
-h(n) = |r - rB| + |c - cB|
+     0 1 2 3 4 5 6 7 8 9 10 11
+  0  . . . . # . . . . .  .  .
+  1  . # # . # . # # # #  .  .
+  2  . # . . . . . . . #  .  .
+  3  . # . # # # # # . #  .  .
+  4  . . . # . . . # . .  .  .
+  5  # # . # . # . # # #  #  .
+  6  . . . . . # . . . .  #  .
+  7  . # # # # # # # # .  #  .
+  8  . . . . . . . . . .  .  .
+  9  . . # # # . . # # #  .  .
 ```
 
-Os obstáculos são ignorados durante o cálculo de `h(n)`. Assim, a estimativa permanece admissível, pois nunca supera o menor número real de passos necessários em um mapa com paredes.
-
-O custo unitário pode ser representado como `1` ou `10`; em uma escala inteira equivalente, os critérios de comparação permanecem os mesmos.
-
-## Mapa Oficial de Teste
-
-O cenário principal possui dimensões **10 × 12**, com índices de linha `0..9` e coluna `0..11`.
-
 ```c
+// Mapa Oficial 10x12 (0 = Livre, 1 = Obstáculo)
 int mapa[10][12] = {
     {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0},
     {0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0},
@@ -135,67 +138,76 @@ int mapa[10][12] = {
 };
 ```
 
-## Entradas e Saídas
+</details>
+
+---
+
+## Especificação de Entrada, Saída e Estruturas
+
+### Estrutura de Dados Sugerida
+
+```c
+typedef struct {
+    int r, c;          // Coordenadas da célula no grid
+    int g;             // Custo real acumulado desde a origem A
+    int h;             // Heurística de Manhattan até o destino B
+    int f;             // Função de avaliação: f = g + h
+    int pai_r, pai_c;  // Coordenadas da célula anterior no caminho
+    int aberta;        // 1 se está na Lista Aberta, 0 caso contrário
+    int fechada;       // 1 se já foi expandida (Lista Fechada), 0 caso contrário
+} Celula;
+```
 
 ### Entrada
 
-O programa deve receber pela entrada padrão ou por arquivo:
+Leitura via teclado (`stdin`) ou arquivo de texto das coordenadas de origem `(rA, cA)` e destino `(rB, cB)`:
 
 ```text
 rA cA
 rB cB
 ```
 
-### Saídas obrigatórias
+### Saídas Obrigatórias no Terminal
 
-1. Status da busca:
-   - caminho encontrado;
-   - destino inalcançável;
-   - origem ou destino inválido.
-2. Custo total do caminho mínimo.
-3. Quantidade de células fechadas pelo algoritmo A*.
-4. Sequência completa de coordenadas de `A` até `B`.
-5. Plano de movimentação ortogonal.
-6. Indicação das curvas de 90°.
-7. Mapa em ASCII com a legenda:
+1. **Status da Busca:** informar se um caminho válido foi encontrado, se o destino é inalcançável (cercado por obstáculos) ou se a origem/destino é inválida.
+2. **Métricas de Desempenho:** custo total do caminho mínimo (em passos) e quantidade de células fechadas (expandidas) até atingir $B$.
+3. **Rota e Comandos do Robô:** sequência de coordenadas de $A$ até $B$ e plano de navegação com movimentos ortogonais (`CIMA`, `BAIXO`, `ESQUERDA`, `DIREITA`) e sinalização de curvas de 90°.
+4. **Mapa Visual em ASCII:** exibição do grid completo utilizando a legenda:
 
-```text
-A  = origem
-B  = destino
-#  = obstáculo
-.  = célula livre
-*  = caminho encontrado
-```
+| Símbolo | Significado |
+|:---:|---|
+| `A` | Origem |
+| `B` | Destino |
+| `#` | Obstáculo (`1`) |
+| `.` | Célula livre (`0`) |
+| `*` | Caminho encontrado |
 
-Exemplo ilustrativo:
+**Exemplo ilustrativo de saída:**
 
 ```text
-Caminho encontrado! Custo total: 19 passos | Nós fechados (A*): 24
-Rota: (0,0) -> (0,1) -> (0,2) -> (0,3) -> (1,3) -> (2,3) -> ...
-Plano de navegação: DIREITA (3x) -> [CURVA 90°] -> BAIXO (2x) -> ...
+Caminho encontrado! Custo total: 19 passos | Nos fechados (A*): 24
+Rota: (0,0) -> (0,1) -> (0,2) -> (0,3) -> (1,3) -> (2,3) -> (2,4) -> ... -> (4,5)
+Plano de Navegacao: DIREITA (3x) -> [CURVA 90] -> BAIXO (2x) -> [CURVA 90] -> DIREITA (2x) ...
 ```
 
-## Casos de Teste
+---
 
-### Teste 1 — Caminho com contorno
+## Casos de Teste Obrigatórios
 
-| Sentido | Origem | Destino |
-|---|---:|---:|
-| Ida | `(0, 0)` | `(4, 5)` |
-| Volta | `(4, 5)` | `(0, 0)` |
+Os testes abaixo devem ser executados sobre o **Mapa Oficial 10 × 12**, registrando a saída visual em ASCII, a rota completa, o custo total e a quantidade de nós fechados em ambos os sentidos:
 
-### Teste 2 — Travessia longa
+| Cenário | Descrição | Sentido | Origem $A$ | Destino $B$ |
+|---|---|---|---:|---:|
+| **Teste 1** | Caminho com contorno | Ida ($A \to B$) | `(0, 0)` | `(4, 5)` |
+| **Teste 1** | Caminho com contorno | Volta ($B \to A$) | `(4, 5)` | `(0, 0)` |
+| **Teste 2** | Travessia longa | Ida ($A \to B$) | `(0, 0)` | `(9, 11)` |
+| **Teste 2** | Travessia longa | Volta ($B \to A$) | `(9, 11)` | `(0, 0)` |
 
-| Sentido | Origem | Destino |
-|---|---:|---:|
-| Ida | `(0, 0)` | `(9, 11)` |
-| Volta | `(9, 11)` | `(0, 0)` |
+---
 
-Os testes devem incluir a saída visual do mapa, a rota completa, o custo total e a quantidade de nós fechados em ambos os sentidos.
+## Estrutura Sugerida e Compilação
 
-## Estrutura Esperada
-
-A estrutura abaixo representa uma organização adequada para o código-fonte, embora os arquivos ainda não estejam presentes:
+Organização recomendada para quando os arquivos em C forem adicionados ao projeto:
 
 ```text
 .
@@ -209,61 +221,67 @@ A estrutura abaixo representa uma organização adequada para o código-fonte, e
 └── *.pdf
 ```
 
-Funções sugeridas para uma implementação em C:
-
-- leitura e validação das coordenadas;
-- cálculo da distância de Manhattan;
-- validação de vizinhos dentro dos limites;
-- identificação de obstáculos;
-- seleção da célula aberta com menor `f`;
-- relaxamento dos custos dos vizinhos;
-- reconstrução do caminho pelos predecessores;
-- geração dos comandos de movimento;
-- impressão do mapa e das métricas.
-
-## Compilação e Execução
-
-Após a inclusão do arquivo-fonte em C, uma compilação básica com GCC pode seguir o padrão:
+### Compilação com GCC
 
 ```bash
 gcc -std=c11 -Wall -Wextra -Wpedantic main.c astar.c -o planejador-astar
 ```
 
-Execução no Linux, macOS ou Windows com terminal compatível:
+> Caso utilize funções de `<math.h>` em variações com distância euclidiana, adicione a flag `-lm` no Linux/macOS.
+
+### Execução
 
 ```bash
+# Linux / macOS
 ./planejador-astar
 ```
 
-No Windows, a execução pelo PowerShell pode ser feita com:
-
 ```powershell
+# Windows (PowerShell)
 .\planejador-astar.exe
 ```
 
-## Tecnologias
+---
 
-- Linguagem C;
-- algoritmo A*;
-- distância de Manhattan;
-- matrizes bidimensionais;
-- listas abertas e fechadas;
-- encadeamento de predecessores.
+## Requisitos de Entrega Acadêmica
 
-## Materiais do Projeto
+Conforme a especificação formal do trabalho (individual ou em dupla), a entrega final deve ser consolidada em **um único arquivo PDF** contendo:
+
+1. **Identificação:** nome completo dos integrantes e turma no cabeçalho.
+2. **Código-fonte em C comentado:** cabeçalho de documentação (propósito, compilação e uso), comentários estruturados por função (responsabilidade, parâmetros, retorno e lógica do A*) e `main()` configurada com os cenários de teste.
+3. **Relatório de Execução:** prints/saídas de terminal dos 4 cenários obrigatórios (Teste 1 e Teste 2, ida e volta).
+
+---
+
+## Tecnologias e Conceitos
+
+- **Linguagem C (C11)**
+- **Teoria dos Grafos:** representação implícita em matriz bidimensional
+- **Algoritmo A\* (A-Estrela):** listas aberta e fechada, relaxamento e encadeamento de predecessores
+- **Heurística de Manhattan:** admissibilidade e otimalidade em malhas ortogonais
+
+---
+
+## Materiais de Apoio
 
 - [Especificação completa do trabalho](<./Trabalho Computacional_ Planejador de Caminhos em Grid com Algoritmo A_ em C.pdf>)
-- [Slides sobre o algoritmo A*](<./Slides Aula 2_ O Algoritmo A_ (A-Estrela) - Matemática Discreta.pdf>)
-- [Guia visual e exemplo em grid](<./Guia Visual_ Algoritmo A_ (A-Estrela) — Exemplo das Cidades.pdf>)
+- [Slides Aula 2 — O Algoritmo A* (A-Estrela)](<./Slides Aula 2_ O Algoritmo A_ (A-Estrela) - Matemática Discreta.pdf>)
+- [Guia Visual — Exemplo das Cidades e Navegação em Grid](<./Guia Visual_ Algoritmo A_ (A-Estrela) — Exemplo das Cidades.pdf>)
+
+> [!TIP]
+> Os slides da Aula 2 também apresentam a variação do A* com distância euclidiana em grafos espaciais ponderados (exemplo das cidades e exercício comparativo com fator $\alpha > 1$), útil para aprofundamento teórico sobre admissibilidade.
+
+---
 
 ## Contexto Acadêmico
 
-- **Instituição:** Instituto Federal do Espírito Santo — Campus Colatina
+- **Instituição:** Instituto Federal do Espírito Santo (IFES) — Campus Colatina
 - **Curso:** Bacharelado em Sistemas de Informação
-- **Disciplina:** Matemática Discreta
-- **Tema:** Teoria dos Grafos
+- **Disciplina:** Matemática Discreta (Teoria dos Grafos)
 - **Professor:** Eduardo Max Amaro Amaral
+
+---
 
 ## Licença
 
-Este projeto está licenciado sob a **GNU General Public License v3.0**. Consulte o arquivo [LICENSE](LICENSE) para os termos completos.
+Este projeto está licenciado sob a **GNU General Public License v3.0**. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.

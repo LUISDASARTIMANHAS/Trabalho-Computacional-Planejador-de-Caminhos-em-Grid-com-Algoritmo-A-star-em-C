@@ -7,18 +7,11 @@
 [![Licença: GPL v3](https://img.shields.io/badge/Licen%C3%A7a-GPLv3-blue.svg)](LICENSE)
 [![Linguagem: C](https://img.shields.io/badge/Linguagem-C11-A8B9CC.svg)](#tecnologias-e-conceitos)
 [![Instituição: IFES](https://img.shields.io/badge/IFES-Campus%20Colatina-2F855A.svg)](#contexto-acad%C3%AAmico)
-[![Status: Especificação](https://img.shields.io/badge/Status-Especifica%C3%A7%C3%A3o%20%26%20Materiais-orange.svg)](#estado-do-reposit%C3%B3rio)
+[![Status: Implementado em C11](https://img.shields.io/badge/Status-Implementado%20em%20C11-brightgreen.svg)](#estrutura-do-projeto)
 
 Planejador de rotas em Linguagem C para robô autônomo em mapas bidimensionais discretizados (grid), utilizando busca informada com o algoritmo **A\* (A-Estrela)**, vizinhança ortogonal de Von Neumann e heurística de Distância de Manhattan.
 
 </div>
-
----
-
-## Estado do Repositório
-
-> [!NOTE]
-> Este repositório reúne atualmente a **especificação formal do trabalho**, os **slides teóricos** e o **guia visual de apoio** em PDF, além da licença **GNU GPL v3.0**. Os arquivos-fonte em C (`main.c`, `astar.c`, `astar.h`) ainda não foram versionados aqui.
 
 ---
 
@@ -30,7 +23,7 @@ Planejador de rotas em Linguagem C para robô autônomo em mapas bidimensionais 
 - [Mapa Oficial de Referência (10 × 12)](#mapa-oficial-de-referência-10--12)
 - [Especificação de Entrada, Saída e Estruturas](#especificação-de-entrada-saída-e-estruturas)
 - [Casos de Teste Obrigatórios](#casos-de-teste-obrigatórios)
-- [Estrutura Sugerida e Compilação](#estrutura-sugerida-e-compilação)
+- [Estrutura do Projeto e Compilação](#estrutura-do-projeto-e-compilação)
 - [Requisitos de Entrega Acadêmica](#requisitos-de-entrega-acadêmica)
 - [Tecnologias e Conceitos](#tecnologias-e-conceitos)
 - [Materiais de Apoio](#materiais-de-apoio)
@@ -205,26 +198,28 @@ Os testes abaixo devem ser executados sobre o **Mapa Oficial 10 × 12**, registr
 
 ---
 
-## Estrutura Sugerida e Compilação
+## Estrutura do Projeto e Compilação
 
-Organização recomendada para quando os arquivos em C forem adicionados ao projeto:
+O código-fonte está organizado de forma modular, separando o núcleo do algoritmo A\*, a camada de exibição no terminal e o ponto de entrada:
 
 ```text
 .
 ├── README.md
 ├── LICENSE
-├── main.c
-├── astar.h
-├── astar.c
-├── assets/
-│   └── exemplos-de-saida/
-└── *.pdf
+├── main.c                 # Orquestracao dos 4 cenarios obrigatorios e leitura via stdin
+├── include/
+│   ├── astar.h            # Interface publica e estruturas do algoritmo A*
+│   └── relatorio.h        # Interface de exibicao de relatorios e mapa ASCII
+├── libs/
+│   ├── astar.c            # Validacao, grade, heuristica, selecao, expansao e reconstrucao
+│   └── relatorio.c        # Rota, plano de navegacao (curvas 90°) e mapa ASCII
+└── *.pdf                  # Especificacao, slides e guia visual
 ```
 
 ### Compilação com GCC
 
 ```bash
-gcc -std=c11 -Wall -Wextra -Wpedantic main.c astar.c -o planejador-astar
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude main.c libs/astar.c libs/relatorio.c -o planejador-astar
 ```
 
 > Caso utilize funções de `<math.h>` em variações com distância euclidiana, adicione a flag `-lm` no Linux/macOS.

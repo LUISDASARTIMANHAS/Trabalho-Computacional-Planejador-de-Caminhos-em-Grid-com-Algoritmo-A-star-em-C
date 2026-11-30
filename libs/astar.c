@@ -156,6 +156,54 @@ static void expandir_vizinhos(
 }
 
 /**
+ * @brief Registra o estado atual da grade em um snapshot do historico.
+ *
+ * @param grade Matriz de celulas do A*.
+ * @param atual_r Linha da celula fechada neste passo.
+ * @param atual_c Coluna da celula fechada neste passo.
+ * @param historico Estrutura de historico a ser atualizada.
+ */
+static void registrar_passo_historico(
+    const Celula grade[GRID_LINHAS][GRID_COLUNAS],
+    int atual_r,
+    int atual_c,
+    HistoricoBusca *historico
+) {
+    if (!historico || historico->total_passos >= MAX_PASSOS_BUSCA) {
+        return;
+    }
+
+    PassoBusca *passo = &historico->passos[historico->total_passos];
+    passo->atual_r = atual_r;
+    passo->atual_c = atual_c;
+
+    for (int r = 0; r < GRID_LINHAS; r++) {
+        for (int c = 0; c < GRID_COLUNAS; c++) {
+            if (r == atual_r && c == atual_c) {
+                passo->estado[r][c] = 3;
+            } else if (grade[r][c].fechada) {
+                passo->estado[r][c] = 2;
+            } else if (grade[r][c].aberta) {
+                passo->estado[r][c] = 1;
+            } else {
+                passo->estado[r][c] = 0;
+            }
+
+            passo->h[r][c] = grade[r][c].h;
+            if (grade[r][c].g < CUSTO_INFINITO) {
+                passo->g[r][c] = grade[r][c].g;
+                passo->f[r][c] = grade[r][c].f;
+            } else {
+                passo->g[r][c] = -1;
+                passo->f[r][c] = -1;
+            }
+        }
+    }
+
+    historico->total_passos++;
+}
+
+/**
  * @brief Reconstroi a rota da origem A ate o destino B seguindo os predecessores.
  *
  * @param grade Matriz de celulas do A*.
@@ -228,17 +276,22 @@ int heuristica_manhattan(int r1, int c1, int r2, int c2) {
     return abs(r1 - r2) + abs(c1 - c2);
 }
 
-void executar_astar(
+void executar_astar_com_historico(
     const int grid[GRID_LINHAS][GRID_COLUNAS],
     int rA,
     int cA,
     int rB,
     int cB,
-    ResultadoAStar *resultado
+    ResultadoAStar *resultado,
+    HistoricoBusca *historico
 ) {
     Celula grade[GRID_LINHAS][GRID_COLUNAS];
     memset(resultado, 0, sizeof(*resultado));
     resultado->custo_total = -1;
+
+    if (historico) {
+        historico->total_passos = 0;
+    }
 
     if (!validar_entrada(grid, rA, cA, rB, cB)) {
         resultado->status = ASTAR_ENTRADA_INVALIDA;
@@ -261,6 +314,7 @@ void executar_astar(
         resultado->nos_fechados++;
 
         if (melhor_r == rB && melhor_c == cB) {
+            registrar_passo_historico((const Celula (*)[GRID_COLUNAS])grade, melhor_r, melhor_c, historico);
             resultado->status = ASTAR_CAMINHO_ENCONTRADO;
             resultado->custo_total = grade[melhor_r][melhor_c].g;
             reconstruir_caminho((const Celula (*)[GRID_COLUNAS])grade, rA, cA, rB, cB, resultado);
@@ -268,5 +322,17 @@ void executar_astar(
         }
 
         expandir_vizinhos(grid, grade, melhor_r, melhor_c);
+        registrar_passo_historico((const Celula (*)[GRID_COLUNAS])grade, melhor_r, melhor_c, historico);
     }
+}
+
+void executar_astar(
+    const int grid[GRID_LINHAS][GRID_COLUNAS],
+    int rA,
+    int cA,
+    int rB,
+    int cB,
+    ResultadoAStar *resultado
+) {
+    executar_astar_com_historico(grid, rA, cA, rB, cB, resultado, NULL);
 }

@@ -209,18 +209,27 @@ O código-fonte está organizado de forma modular, separando o núcleo do algori
 ├── main.c                 # Orquestracao dos 4 cenarios obrigatorios e leitura via stdin
 ├── include/
 │   ├── astar.h            # Interface publica e estruturas do algoritmo A*
+│   ├── exportador.h       # Interface de exportacao do historico para o visualizador web
 │   └── relatorio.h        # Interface de exibicao de relatorios e mapa ASCII
 ├── libs/
 │   ├── astar.c            # Validacao, grade, heuristica, selecao, expansao e reconstrucao
+│   ├── exportador.c       # Serializacao de metricas, rotas e passos para web/dados_astar.js
 │   └── relatorio.c        # Rota, plano de navegacao (curvas 90°) e mapa ASCII
+├── web/
+│   ├── visualizador.html  # Interface grafica interativa offline (passo a passo + graficos)
+│   └── dados_astar.js     # Dados gerados automaticamente ao executar o programa em C
 └── *.pdf                  # Especificacao, slides e guia visual
 ```
 
 ### Compilação com GCC
 
 ```bash
-gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude main.c libs/astar.c libs/relatorio.c -o planejador-astar
+gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude main.c libs/astar.c libs/relatorio.c libs/exportador.c -o planejador-astar
 ```
+
+### Visualizador Gráfico Interativo (Extra)
+
+Ao executar o binário a partir da raiz do projeto, o arquivo `web/dados_astar.js` é atualizado automaticamente com todos os passos da busca. Para acompanhar visualmente (Lista Aberta, Lista Fechada, valores `g/h/f` e gráfico comparativo), basta abrir [web/visualizador.html](web/visualizador.html) diretamente no navegador.
 
 > Caso utilize funções de `<math.h>` em variações com distância euclidiana, adicione a flag `-lm` no Linux/macOS.
 

@@ -1,6 +1,9 @@
 /**
  * @file relatorio.h
  * @brief Interface para exibicao de relatorios, comandos ortogonais e mapa ASCII do A*.
+ *
+ * Aluno: Luis Augusto de Souza
+ * Disciplina: Matematica Discreta — Teoria dos Grafos | IFES Campus Colatina
  */
 
 #ifndef RELATORIO_H

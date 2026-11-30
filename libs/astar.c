@@ -1,6 +1,9 @@
 /**
  * @file astar.c
  * @brief Implementacao modular do planejador de rotas em grid com algoritmo A*.
+ *
+ * Aluno: Luis Augusto de Souza
+ * Disciplina: Matematica Discreta — Teoria dos Grafos | IFES Campus Colatina
  */
 
 #include "astar.h"

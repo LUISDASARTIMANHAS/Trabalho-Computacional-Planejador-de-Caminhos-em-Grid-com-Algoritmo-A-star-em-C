@@ -1,20 +1,31 @@
 /**
  * @file exportador.c
  * @brief Serializacao do grid, rotas e historico passo a passo do A* para JavaScript local.
+ *
+ * Aluno: Luis Augusto de Souza
+ * Disciplina: Matematica Discreta — Teoria dos Grafos | IFES Campus Colatina
  */
 
 #include "exportador.h"
 
 /**
- * @brief Escreve uma string JSON escapando aspas e barras invertidas.
+ * @brief Escreve uma string JSON escapando aspas, barras e quebras de linha.
  */
 static void escrever_string_json(FILE *f, const char *texto) {
     fputc('"', f);
     for (const char *p = texto; *p != '\0'; p++) {
         if (*p == '"' || *p == '\\') {
             fputc('\\', f);
+            fputc(*p, f);
+        } else if (*p == '\n') {
+            fputs("\\n", f);
+        } else if (*p == '\r') {
+            /* Ignora CR para normalizar CRLF em LF */
+        } else if (*p == '\t') {
+            fputs("\\t", f);
+        } else {
+            fputc(*p, f);
         }
-        fputc(*p, f);
     }
     fputc('"', f);
 }
@@ -107,6 +118,7 @@ int exportador_iniciar(
 ) {
     exp->arquivo = fopen(caminho, "w");
     exp->qtd_execucoes = 0;
+    exp->codigos_anexados = 0;
 
     if (!exp->arquivo) {
         return 0;
@@ -154,12 +166,72 @@ void exportador_registrar_execucao(
     exp->qtd_execucoes++;
 }
 
+/**
+ * @brief Le um arquivo de texto e escreve seu conteudo como string JSON escapada.
+ */
+static void escrever_arquivo_como_json(FILE *dest, FILE *orig) {
+    int ch;
+    fputc('"', dest);
+    while ((ch = fgetc(orig)) != EOF) {
+        if (ch == '"' || ch == '\\') {
+            fputc('\\', dest);
+            fputc(ch, dest);
+        } else if (ch == '\n') {
+            fputs("\\n", dest);
+        } else if (ch == '\r') {
+            /* Normaliza CRLF para LF */
+        } else if (ch == '\t') {
+            fputs("\\t", dest);
+        } else if ((unsigned char)ch >= 32) {
+            fputc(ch, dest);
+        }
+    }
+    fputc('"', dest);
+}
+
+void exportador_anexar_codigos(
+    ExportadorJS *exp,
+    const char *const caminhos[],
+    int quantidade
+) {
+    if (!exp || !exp->arquivo || exp->codigos_anexados) {
+        return;
+    }
+
+    fprintf(exp->arquivo, "\n  ],\n  \"codigos\": [\n");
+    int escritos = 0;
+
+    for (int i = 0; i < quantidade; i++) {
+        FILE *src = fopen(caminhos[i], "r");
+        if (!src) {
+            continue;
+        }
+        if (escritos > 0) {
+            fprintf(exp->arquivo, ",\n");
+        }
+        fprintf(exp->arquivo, "    {\"arquivo\": ");
+        escrever_string_json(exp->arquivo, caminhos[i]);
+        fprintf(exp->arquivo, ", \"conteudo\": ");
+        escrever_arquivo_como_json(exp->arquivo, src);
+        fputc('}', exp->arquivo);
+        fclose(src);
+        escritos++;
+    }
+
+    fprintf(exp->arquivo, "\n  ]");
+    exp->codigos_anexados = 1;
+    fflush(exp->arquivo);
+}
+
 void exportador_finalizar(ExportadorJS *exp) {
     if (!exp || !exp->arquivo) {
         return;
     }
 
-    fprintf(exp->arquivo, "\n  ]\n};\n");
+    if (!exp->codigos_anexados) {
+        fprintf(exp->arquivo, "\n  ]");
+    }
+    fprintf(exp->arquivo, "\n};\n");
     fclose(exp->arquivo);
     exp->arquivo = NULL;
 }

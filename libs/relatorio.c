@@ -1,6 +1,9 @@
 /**
  * @file relatorio.c
  * @brief Funcoes de formatacao e exibicao no terminal dos resultados do algoritmo A*.
+ *
+ * Aluno: Luis Augusto de Souza
+ * Disciplina: Matematica Discreta — Teoria dos Grafos | IFES Campus Colatina
  */
 
 #include "relatorio.h"

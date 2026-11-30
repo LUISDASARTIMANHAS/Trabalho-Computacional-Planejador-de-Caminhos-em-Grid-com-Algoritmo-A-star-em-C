@@ -3,6 +3,7 @@
  * @brief Interface do planejador de caminhos em grid 2D utilizando o algoritmo A* (A-Estrela).
  *
  * Disciplina: Matematica Discreta (Teoria dos Grafos) - IFES Campus Colatina
+ * Aluno: Luis Augusto de Souza
  * Padrao: C11
  */
 

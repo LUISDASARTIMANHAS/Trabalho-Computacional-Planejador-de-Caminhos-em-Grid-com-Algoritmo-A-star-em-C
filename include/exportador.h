@@ -1,6 +1,9 @@
 /**
  * @file exportador.h
  * @brief Exporta execucoes e historico do A* para arquivo JS consumido pelo visualizador web.
+ *
+ * Aluno: Luis Augusto de Souza
+ * Disciplina: Matematica Discreta — Teoria dos Grafos | IFES Campus Colatina
  */
 
 #ifndef EXPORTADOR_H
@@ -12,6 +15,7 @@
 typedef struct {
     FILE *arquivo;
     int qtd_execucoes;
+    int codigos_anexados;
 } ExportadorJS;
 
 /**
@@ -49,6 +53,19 @@ void exportador_registrar_execucao(
     int cB,
     const ResultadoAStar *res,
     const HistoricoBusca *hist
+);
+
+/**
+ * @brief Anexa o conteudo dos arquivos-fonte C ao objeto JS para exibicao no PDF.
+ *
+ * @param exp Ponteiro para o exportador iniciado.
+ * @param caminhos Vetor de caminhos de arquivos relativos a raiz do projeto.
+ * @param quantidade Numero de arquivos no vetor.
+ */
+void exportador_anexar_codigos(
+    ExportadorJS *exp,
+    const char *const caminhos[],
+    int quantidade
 );
 
 /**

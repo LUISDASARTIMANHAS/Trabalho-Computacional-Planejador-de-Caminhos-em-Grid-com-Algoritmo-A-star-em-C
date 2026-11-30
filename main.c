@@ -2,6 +2,12 @@
  * @file main.c
  * @brief Executa os 4 cenarios obrigatorios do trabalho e permite entrada personalizada.
  *
+ * Aluno: Luis Augusto de Souza
+ * Instituicao: IFES Campus Colatina
+ * Curso: Bacharelado em Sistemas de Informacao
+ * Disciplina: Matematica Discreta — Teoria dos Grafos
+ * Professor: Eduardo Max Amaro Amaral
+ *
  * Compilacao (a partir da raiz do projeto):
  *   gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude main.c libs/astar.c libs/relatorio.c libs/exportador.c -o planejador-astar
  *
@@ -125,6 +131,21 @@ int main(int argc, char *argv[]) {
 
     executar_cenarios_obrigatorios((const int (*)[GRID_COLUNAS])mapa, &exp, hist);
     processar_entradas_extras(argc, argv, (const int (*)[GRID_COLUNAS])mapa, &exp, hist);
+
+    static const char *const arquivos_fonte[] = {
+        "include/astar.h",
+        "include/relatorio.h",
+        "include/exportador.h",
+        "libs/astar.c",
+        "libs/relatorio.c",
+        "libs/exportador.c",
+        "main.c"
+    };
+    exportador_anexar_codigos(
+        &exp,
+        arquivos_fonte,
+        (int)(sizeof(arquivos_fonte) / sizeof(arquivos_fonte[0]))
+    );
 
     exportador_finalizar(&exp);
     free(hist);

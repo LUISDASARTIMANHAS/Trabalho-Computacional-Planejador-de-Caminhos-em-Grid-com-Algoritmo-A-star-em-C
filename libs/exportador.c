@@ -149,6 +149,7 @@ void exportador_registrar_execucao(
     fprintf(exp->arquivo, ",\n      \"passos\": ");
     escrever_passos(exp->arquivo, hist);
     fprintf(exp->arquivo, "\n    }");
+    fflush(exp->arquivo);
 
     exp->qtd_execucoes++;
 }

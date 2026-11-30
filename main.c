@@ -4,6 +4,10 @@
  *
  * Compilacao (a partir da raiz do projeto):
  *   gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude main.c libs/astar.c libs/relatorio.c libs/exportador.c -o planejador-astar
+ *
+ * Uso opcional com coordenadas personalizadas:
+ *   ./planejador-astar rA cA rB cB
+ *   ./planejador-astar --stdin < entrada.txt
  */
 
 #include "astar.h"
@@ -11,6 +15,7 @@
 #include "relatorio.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct {
     const char *titulo;
@@ -71,25 +76,43 @@ static void executar_cenarios_obrigatorios(
 }
 
 /**
- * @brief Le pares opcionais de origem/destino da entrada padrao (stdin) e executa a busca.
+ * @brief Processa entradas personalizadas via argumentos de linha de comando ou --stdin.
  *
+ * @param argc Quantidade de argumentos.
+ * @param argv Vetor de argumentos.
  * @param grid Mapa oficial 10x12.
  * @param exp Exportador opcional para visualizacao web.
  * @param hist Buffer opcional para historico de passos.
  */
-static void processar_entrada_padrao(
+static void processar_entradas_extras(
+    int argc,
+    char *argv[],
     const int grid[GRID_LINHAS][GRID_COLUNAS],
     ExportadorJS *exp,
     HistoricoBusca *hist
 ) {
-    int rA, cA, rB, cB;
-    while (scanf("%d %d", &rA, &cA) == 2 && scanf("%d %d", &rB, &cB) == 2) {
-        CenarioTeste entrada_custom = {"Consulta personalizada (stdin)", rA, cA, rB, cB};
-        rodar_cenario(grid, entrada_custom, exp, hist);
+    if (argc == 5) {
+        CenarioTeste entrada_cli = {
+            "Consulta personalizada (CLI)",
+            atoi(argv[1]),
+            atoi(argv[2]),
+            atoi(argv[3]),
+            atoi(argv[4])
+        };
+        rodar_cenario(grid, entrada_cli, exp, hist);
+        return;
+    }
+
+    if (argc == 2 && strcmp(argv[1], "--stdin") == 0) {
+        int rA, cA, rB, cB;
+        while (scanf("%d %d", &rA, &cA) == 2 && scanf("%d %d", &rB, &cB) == 2) {
+            CenarioTeste entrada_stdin = {"Consulta personalizada (stdin)", rA, cA, rB, cB};
+            rodar_cenario(grid, entrada_stdin, exp, hist);
+        }
     }
 }
 
-int main(void) {
+int main(int argc, char *argv[]) {
     int mapa[GRID_LINHAS][GRID_COLUNAS];
     carregar_mapa_oficial(mapa);
 
@@ -101,7 +124,7 @@ int main(void) {
     }
 
     executar_cenarios_obrigatorios((const int (*)[GRID_COLUNAS])mapa, &exp, hist);
-    processar_entrada_padrao((const int (*)[GRID_COLUNAS])mapa, &exp, hist);
+    processar_entradas_extras(argc, argv, (const int (*)[GRID_COLUNAS])mapa, &exp, hist);
 
     exportador_finalizar(&exp);
     free(hist);
